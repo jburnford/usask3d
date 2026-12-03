@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>University of Saskatchewan, c. 1950 — interpretive 3D model</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root { --ink:#1f2328; --muted:#6b6458; --accent:#7a5c2e; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#a9c6dd; font-family: Georgia, "Times New Roman", serif; color:var(--ink); }
+  #app canvas { display:block; transition: filter .6s; }
+  body.photo #app canvas { filter: sepia(.8) contrast(1.08) saturate(.75) brightness(.97); }
+  #labels { position:fixed; inset:0; pointer-events:none; }
+  .label { position:absolute; transform:translate(-50%,-100%); white-space:nowrap; font-size:12px; padding:2px 6px;
+           background:rgba(246,243,236,.88); border:1px solid rgba(0,0,0,.18); border-radius:3px; pointer-events:auto; cursor:pointer; }
+  .label small { color:var(--muted); }
+  .label.unsure { border-style:dashed; }
+  body.nolabels .label { display:none; }
+  #panel { position:fixed; top:12px; left:12px; width:292px; max-height:calc(100% - 24px); overflow:auto; background:rgba(246,243,236,.95);
+           border:1px solid rgba(0,0,0,.15); border-radius:6px; padding:12px 14px; box-shadow:0 4px 18px rgba(0,0,0,.15); font-size:13px; box-sizing:border-box; }
+  #panel h1 { font-size:17px; margin:0 0 2px; }
+  #panel .sub { color:var(--muted); margin:0 0 10px; font-style:italic; }
+  #panel .toggles label { display:inline-flex; align-items:center; gap:4px; margin:0 10px 6px 0; cursor:pointer; }
+  #panel ul { list-style:none; padding:0; margin:6px 0 10px; }
+  #panel li { padding:3px 4px; cursor:pointer; border-radius:3px; display:flex; justify-content:space-between; gap:8px; }
+  #panel li:hover { background:rgba(122,92,46,.12); }
+  #panel li span:last-child { color:var(--muted); font-size:12px; white-space:nowrap; }
+  #panel li.unsure span:first-child::after { content:" *"; color:#a0522d; }
+  #panel details { margin-top:6px; color:#3a372f; }
+  #panel details p { margin:6px 0; line-height:1.35; }
+  #info { position:fixed; right:12px; bottom:12px; width:340px; max-height:calc(100% - 100px); overflow:auto; background:rgba(246,243,236,.97);
+          border:1px solid rgba(0,0,0,.15); border-radius:6px; padding:12px 14px; box-shadow:0 4px 18px rgba(0,0,0,.18); font-size:13px; line-height:1.4; box-sizing:border-box; }
+  #info h2 { margin:0 0 2px; font-size:16px; padding-right:18px; }
+  #info .date { color:var(--accent); margin-bottom:6px; }
+  #info figure { margin:8px 0; }
+  #info img { width:100%; border-radius:3px; display:block; background:#ddd; min-height:60px; }
+  #info figcaption { font-size:11px; color:var(--muted); margin-top:3px; }
+  #info figcaption a { color:var(--muted); }
+  #info .conf { margin-top:8px; padding-top:6px; border-top:1px solid rgba(0,0,0,.12); color:var(--muted); font-size:12px; }
+  #info button { position:absolute; top:6px; right:8px; border:0; background:none; font-size:16px; cursor:pointer; color:var(--muted); }
+  #compass { position:fixed; right:18px; top:18px; width:54px; height:54px; border-radius:50%; background:rgba(246,243,236,.9);
+             border:1px solid rgba(0,0,0,.2); display:grid; place-items:center; }
+  #needle { width:0; height:0; position:relative; }
+  #needle::before { content:""; position:absolute; left:-6px; top:-20px; border:6px solid transparent; border-bottom:20px solid #8b2e1f; border-top:0; }
+  #needle::after { content:"N"; position:absolute; left:-5px; top:-34px; font-size:11px; font-weight:bold; }
+  #hint { position:fixed; left:50%; bottom:12px; transform:translateX(-50%); font-size:12px; color:#2a2a2a;
+          background:rgba(246,243,236,.8); padding:4px 10px; border-radius:4px; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="app"></div>
+<div id="labels"></div>
+
+<aside id="panel">
+  <h1>University of Saskatchewan</h1>
+  <p class="sub">Saskatoon campus, c. 1950 — an interpretive model on today's map</p>
+  <div class="toggles">
+    <label><input type="checkbox" id="tLabels" checked> Labels</label>
+    <label><input type="checkbox" id="tWinter"> Winter</label>
+    <label><input type="checkbox" id="tPhoto"> 1950 photo tint</label>
+  </div>
+  <strong>Buildings</strong> <small style="color:var(--muted)">(click to fly there; * = date, extent or position not verified)</small>
+  <ul id="list"></ul>
+  <details>
+    <summary><strong>How was this built? How accurate is it?</strong></summary>
+    <p><b>Positions and footprints</b> are traced from current OpenStreetMap outlines of the buildings that survive today
+    (College Building, Chemistry/Thorvaldson, Physics, Saskatchewan and Qu'Appelle Halls, Field Husbandry, Kirk Hall,
+    John Mitchell, the Stone Barn, Observatory, Rugby Chapel, St Andrew's, President's Residence and others).
+    The river, riverbank, University Bridge, College Drive and the street grid across the river and south of College Drive
+    also come from OpenStreetMap.</p>
+    <p><b>Where 1950 differs from today:</b> later wings have been cut away where I could identify them (the Spinks addition
+    north of Thorvaldson; most of the Engineering complex). Footprints of Physics, Saskatchewan Hall and the College Building may
+    still include post-1950 additions. Everything built after 1950 (Murray Library 1956, University Hospital 1955,
+    Memorial Union 1955, Arts 1960, etc.) is omitted.</p>
+    <p><b>Approximate:</b> heights, roof forms and windows (guided by modern photos on Wikimedia Commons); the 1950 campus roads
+    and paths; the Bowl's oval; trees; the experimental plots; and the layout of the 1936 Griffiths Stadium (its corner site is documented). Houses in the city are
+    today's footprints standing in for the 1950 neighbourhoods; tall modern buildings are left out.</p>
+    <p><b>Sources:</b> OpenStreetMap contributors (ODbL); Wikimedia Commons photographs (credited per building);
+    Canada's Historic Places register (College Building); USask News, “If these halls of learning could talk” (2020);
+    Wikipedia, “University of Saskatchewan” and “Griffiths Stadium”; Saskatoon heritage register and USask archives pages
+    (Stone Barn, Field Husbandry, Kirk Hall, John Mitchell Building, Observatory, Little Stone Schoolhouse, Griffiths Stadium);
+    USask College of Engineering history pages; GSA Commons history.</p>
+  </details>
+</aside>
+
+<div id="info" hidden></div>
+<div id="compass"><div id="needle"></div></div>
+<div id="hint">Drag to orbit · right-drag to pan · scroll to zoom · click a building</div>
+
+<script>window.CAMPUS_DATA = /*__DATA__*/null; window.CAMPUS_PHOTOS = /*__PHOTOS__*/null;</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const D = window.CAMPUS_DATA, PHOTOS = window.CAMPUS_PHOTOS || {};
+const [X0, X1, Z0, Z1] = D.bounds;
+
+/* ---------- renderer, camera, light ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+document.getElementById('app').appendChild(renderer.domElement);
+const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
+
+const scene = new THREE.Scene();
+const SKY = { summer: new THREE.Color('#a9c6dd'), winter: new THREE.Color('#cdd6de') };
+scene.background = SKY.summer.clone();
+scene.fog = new THREE.Fog(SKY.summer.clone(), 1600, 4200);
+
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 1, 9000);
+const controls = new OrbitControls(camera, renderer.domElement);
+camera.position.set(330, 300, 560);
+controls.target.set(-40, 0, -20);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.475;
+controls.minDistance = 20;
+controls.maxDistance = 2600;
+
+const hemi = new THREE.HemisphereLight('#e4edf7', '#6d6a48', 1.0);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight('#fff0d8', 2.4);
+sun.position.set(-380, 480, 420);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -750, right: 750, top: 750, bottom: -750, near: 10, far: 2000 });
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.6;
+sun.target.position.set(-60, 0, -40);
+scene.add(sun, sun.target);
+
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rand = rng(1950);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------- terrain from the OSM-derived grid (x = east, z = south) ---------- */
+const b64 = s => Uint8Array.from(atob(s), ch => ch.charCodeAt(0));
+const G = D.grid, GH = b64(G.h), GK = b64(G.k);
+const gH = (ix, iz) => -GH[clamp(iz, 0, G.nz - 1) * G.nx + clamp(ix, 0, G.nx - 1)] / 10;
+function heightAt(x, z) {
+  const fx = (x - X0) / G.step, fz = (z - Z0) / G.step, ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz;
+  return (gH(ix, iz) * (1 - tx) + gH(ix + 1, iz) * tx) * (1 - tz) + (gH(ix, iz + 1) * (1 - tx) + gH(ix + 1, iz + 1) * tx) * tz;
+}
+const kindAt = (x, z) => GK[clamp(Math.round((z - Z0) / G.step), 0, G.nz - 1) * G.nx + clamp(Math.round((x - X0) / G.step), 0, G.nx - 1)];
+// kinds: 0 city land, 1 river, 2 sandbar, 3 valley slope, 4 university land
+const W_ = (G.nx - 1) * G.step, H_ = (G.nz - 1) * G.step;
+const groundGeo = new THREE.PlaneGeometry(W_, H_, G.nx - 1, G.nz - 1);
+groundGeo.rotateX(-Math.PI / 2);
+groundGeo.translate(X0 + W_ / 2, 0, Z0 + H_ / 2);
+const gp = groundGeo.attributes.position;
+const colSummer = new Float32Array(gp.count * 3), colWinter = new Float32Array(gp.count * 3);
+{
+  const SUM = ['#7f9850', '#6f6a52', '#c9b88b', '#6a7f45', '#86a056'], WIN = ['#eef2f5', '#d8dfe3', '#e6eaec', '#e3e8ec', '#f1f4f6'];
+  const c = new THREE.Color();
+  for (let i = 0; i < gp.count; i++) {
+    const ix = i % G.nx, iz = Math.floor(i / G.nx), k = GK[i];
+    gp.setY(i, gH(ix, iz));
+    const n = (rand() - .5) * .05;
+    c.set(SUM[k]).offsetHSL(0, 0, n); c.toArray(colSummer, i * 3);
+    c.set(WIN[k]).offsetHSL(0, 0, n * .4); c.toArray(colWinter, i * 3);
+  }
+}
+groundGeo.setAttribute('color', new THREE.BufferAttribute(colSummer.slice(), 3));
+groundGeo.computeVertexNormals();
+const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+ground.receiveShadow = true;
+scene.add(ground);
+const waterMat = new THREE.MeshStandardMaterial({ color: '#4d6e7b', roughness: .22, metalness: .1 });
+const water = new THREE.Mesh(new THREE.PlaneGeometry(W_, H_), waterMat);
+water.rotation.x = -Math.PI / 2; water.position.set(X0 + W_ / 2, -21.4, Z0 + H_ / 2);
+scene.add(water);
+
+/* ---------- textures & materials ---------- */
+const STONE = '#b8b09f', TRIM = '#e0d8c5', SLATE = '#525a60', COPPER = '#5f8e7f';
+function canvas(w, h) { const k = document.createElement('canvas'); k.width = w; k.height = h; return k; }
+function drawCourses(g, w, h, base, r, mortar = '#d6cfbf', ch0 = 6, chv = 6) {
+  g.fillStyle = mortar; g.fillRect(0, 0, w, h);
+  const bc = new THREE.Color(base); let y = 0;
+  while (y < h) { const ch = ch0 + r() * chv; let x = -r() * 20;
+    while (x < w) { const cw = 10 + r() * 22;
+      const k = bc.clone().offsetHSL((r() - .5) * .03, (r() - .5) * .06, (r() - .5) * .13);
+      g.fillStyle = '#' + k.getHexString(); g.fillRect(x + .8, y + .8, cw - 1.6, ch - 1.6); x += cw; }
+    y += ch; }
+}
+function drawBrick(g, w, h, base, r) {
+  g.fillStyle = '#cfc6b4'; g.fillRect(0, 0, w, h);
+  const bc = new THREE.Color(base);
+  for (let y = 0; y < h; y += 5) for (let x = (y / 5 % 2) * 6 - 6; x < w; x += 12) {
+    g.fillStyle = '#' + bc.clone().offsetHSL(0, 0, (r() - .5) * .1).getHexString(); g.fillRect(x, y, 11, 4); }
+}
+function tudorPath(g, x, y, w, h) {
+  g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + 14);
+  g.quadraticCurveTo(x, y + 2, x + w / 2, y); g.quadraticCurveTo(x + w, y + 2, x + w, y + 14);
+  g.lineTo(x + w, y + h); g.closePath();
+}
+function glass(g, y0, y1) { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, '#4d606d'); gr.addColorStop(1, '#222c33'); return gr; }
+const texCache = new Map();
+function facadeTexture(kind) {
+  if (texCache.has(kind)) return texCache.get(kind);
+  const k = canvas(128, 128), g = k.getContext('2d'), r = rng(kind.length * 97 + 3);
+  const mullioned = () => {
+    g.fillStyle = TRIM; tudorPath(g, 36, 22, 56, 88); g.fill();
+    g.fillStyle = glass(g, 26, 106); tudorPath(g, 41, 27, 46, 79); g.fill();
+    g.fillStyle = TRIM; g.fillRect(62, 26, 4, 82); g.fillRect(41, 74, 46, 4); g.fillRect(30, 108, 68, 6);
+  };
+  const sash = (trim = TRIM) => {
+    g.fillStyle = trim; g.fillRect(38, 24, 52, 84);
+    g.fillStyle = glass(g, 28, 104); g.fillRect(43, 29, 42, 74);
+    g.fillStyle = '#efe9dc'; g.fillRect(43, 64, 42, 4); g.fillRect(62, 29, 4, 74);
+  };
+  if (kind === 'gothic') { drawCourses(g, 128, 128, STONE, r); mullioned(); }
+  else if (kind === 'stonehouse') { drawCourses(g, 128, 128, STONE, r); sash(); }
+  else if (kind === 'barn') { drawCourses(g, 128, 128, '#a9a091', r, '#cfc8b8', 8, 8); g.fillStyle = TRIM; g.fillRect(46, 44, 36, 36); g.fillStyle = glass(g, 48, 78); g.fillRect(50, 48, 28, 28); }
+  else if (kind === 'redbrick') { drawBrick(g, 128, 128, '#8e4f3c', r); sash(TRIM); g.fillStyle = TRIM; g.fillRect(0, 118, 128, 6); }
+  else if (kind === 'buff') { drawBrick(g, 128, 128, '#c9b27c', r); g.fillStyle = '#e6dcc4'; g.fillRect(24, 30, 80, 66); g.fillStyle = glass(g, 34, 92);
+    g.fillRect(28, 34, 34, 58); g.fillRect(66, 34, 34, 58); g.fillStyle = '#e6dcc4'; g.fillRect(28, 60, 72, 3); }
+  else if (kind === 'wood') {
+    g.fillStyle = '#ece6d6'; g.fillRect(0, 0, 128, 128);
+    for (let y = 0; y < 128; y += 6) { g.fillStyle = 'rgba(0,0,0,.10)'; g.fillRect(0, y, 128, 1); }
+    g.fillStyle = '#7a4e2e'; tudorPath(g, 46, 24, 36, 80); g.fill(); g.fillStyle = glass(g, 24, 104); tudorPath(g, 50, 28, 28, 72); g.fill();
+  } else if (kind === 'hotel') { drawBrick(g, 128, 128, '#b9a281', r); sash('#e8e0cc'); }
+  const t = new THREE.CanvasTexture(k);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAX_ANISO;
+  texCache.set(kind, t); return t;
+}
+const roofMats = new Map();
+function roofMat(color) {
+  if (!roofMats.has(color)) roofMats.set(color, new THREE.MeshStandardMaterial({ color, roughness: .8, metalness: color === COPPER ? .25 : 0, side: THREE.DoubleSide }));
+  return roofMats.get(color);
+}
+const stoneMat = new THREE.MeshStandardMaterial({ color: '#b3ab99', roughness: .95 });
+const woodMat = new THREE.MeshStandardMaterial({ color: '#6f4f34', roughness: .9 });
+function shadowAll(o) { o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; }
+
+/* ---------- footprint buildings ---------- */
+const SINK = 3;
+const wallUV = {
+  generateTopUV: (g, v, a, b, c) => [new THREE.Vector2(v[a * 3], v[a * 3 + 1]), new THREE.Vector2(v[b * 3], v[b * 3 + 1]), new THREE.Vector2(v[c * 3], v[c * 3 + 1])],
+  generateSideWallUV(g, v, a, b, c, d) {
+    const L = Math.hypot(v[b * 3] - v[a * 3], v[b * 3 + 1] - v[a * 3 + 1]);
+    return [new THREE.Vector2(0, v[a * 3 + 2]), new THREE.Vector2(L, v[b * 3 + 2]), new THREE.Vector2(L, v[c * 3 + 2]), new THREE.Vector2(0, v[d * 3 + 2])];
+  },
+};
+function baseHeight(ring) { return Math.min(...ring.map(([x, z]) => heightAt(x, z))); }
+function hipRoof(ring, holes, H, rise, color) {
+  const contour = ring.map(([x, z]) => new THREE.Vector2(x, z));
+  const hs = holes.map(h => h.map(([x, z]) => new THREE.Vector2(x, z)));
+  const tris = THREE.ShapeUtils.triangulateShape(contour.slice(), hs.map(h => h.slice()));
+  const pts = [...contour.map(v => [v.x, H, v.y]), ...hs.flat().map(v => [v.x, H + rise, v.y])];
+  const pos = [];
+  const pushTri = (A, B, C) => {
+    const ny = (B[2] - A[2]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[2] - A[2]);
+    if (ny < 0) [B, C] = [C, B];
+    pos.push(...A, ...B, ...C);
+  };
+  for (const [a, b, c] of tris) pushTri(pts[a], pts[b], pts[c]);
+  for (const h of hs) for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(h.slice(), [])) pushTri([h[a].x, H + rise, h[a].y], [h[b].x, H + rise, h[b].y], [h[c].x, H + rise, h[c].y]);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
+  return new THREE.Mesh(geo, roofMat(color));
+}
+const merlonGeo = new THREE.BoxGeometry(1.2, 1.4, 1.0);
+function parapet(ring, y, merlons) {
+  const g = new THREE.Group(), pts = [];
+  for (let i = 0; i < ring.length; i++) {
+    const [ax, az] = ring[i], [bx, bz] = ring[(i + 1) % ring.length], L = Math.hypot(bx - ax, bz - az);
+    if (L < .5) continue;
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(L + .5, 1.1, .6), stoneMat);
+    wall.position.set((ax + bx) / 2, y + .55, (az + bz) / 2); wall.rotation.y = -Math.atan2(bz - az, bx - ax); g.add(wall);
+    if (merlons) for (let s = 1.3; s < L - .6; s += 2.6) pts.push([ax + (bx - ax) * s / L, az + (bz - az) * s / L, -Math.atan2(bz - az, bx - ax)]);
+  }
+  if (pts.length) {
+    const im = new THREE.InstancedMesh(merlonGeo, stoneMat, pts.length), m = new THREE.Matrix4(), q = new THREE.Quaternion();
+    pts.forEach(([x, z, a], i) => { m.compose(new THREE.Vector3(x, y + 1.6, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), a), new THREE.Vector3(1, 1, 1)); im.setMatrixAt(i, m); });
+    g.add(im);
+  }
+  return g;
+}
+function footprintBuilding(rec, o) {
+  const ring = rec.rings[0], sh = o.storeyH || 4.2, H = o.storeys * sh + 1.0, base = baseHeight(ring);
+  const shape = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: H + SINK, bevelEnabled: false, UVGenerator: wallUV });
+  geo.rotateX(-Math.PI / 2);
+  const tex = facadeTexture(o.kind || 'gothic').clone();
+  tex.repeat.set(1 / (o.bay || 5.2), 1 / sh); tex.offset.set(0, -(SINK + .6) / sh); tex.needsUpdate = true;
+  const wallMat = new THREE.MeshStandardMaterial({ map: tex, roughness: .92 });
+  const capMat = o.roof === 'flat' ? roofMat('#5c5f60') : stoneMat;
+  const body = new THREE.Mesh(geo, [capMat, wallMat]);
+  const g = new THREE.Group(); g.add(body);
+  const top = H + SINK;
+  let peak = top;
+  if (o.roof === 'hip') {
+    const holes = rec[o.inset || 'inset3'];
+    const r = hipRoof(ring, holes, top + .03, o.rise || 4, o.roofColor || SLATE); g.add(r); peak = top + (o.rise || 4);
+  } else {
+    g.add(parapet(ring, top, !!o.merlons));
+    peak = top + 2;
+  }
+  g.position.y = base - SINK;
+  g.userData.peak = base - SINK + peak;
+  return shadowAll(g);
+}
+function makeTower(S, H, o = {}) {
+  const t = new THREE.Group();
+  const tex = facadeTexture(o.kind || 'gothic').clone(); tex.repeat.set(Math.max(1, Math.round(S / 5)), Math.round(H / 4.5)); tex.needsUpdate = true;
+  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: .92 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(S, H, S), [mat, mat, stoneMat, stoneMat, mat, mat]); body.position.y = H / 2; t.add(body);
+  t.add(parapet([[-S / 2, -S / 2], [S / 2, -S / 2], [S / 2, S / 2], [-S / 2, S / 2]], H, true));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(1.3, 6, 1.3), stoneMat); p.position.set(sx * S / 2, H + 3, sz * S / 2); t.add(p);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(1, 2.6, 4), stoneMat); cap.position.set(sx * S / 2, H + 7.3, sz * S / 2); cap.rotation.y = Math.PI / 4; t.add(cap);
+  }
+  return shadowAll(t);
+}
+
+/* ---------- special structures ---------- */
+function archOutline(w, h, open, spring, flat = 1) {
+  const s = new THREE.Shape();
+  s.moveTo(-w / 2, 0); s.lineTo(-open / 2, 0); s.lineTo(-open / 2, spring);
+  s.absellipse(0, spring, open / 2, open / 2 * flat, Math.PI, 0, true);
+  s.lineTo(open / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h); s.lineTo(-w / 2, h); s.closePath(); return s;
+}
+function pointedArch(w, h, open, spring) {
+  const s = new THREE.Shape();
+  s.moveTo(-w / 2, 0); s.lineTo(-open / 2, 0); s.lineTo(-open / 2, spring);
+  s.quadraticCurveTo(-open / 2, spring + open * .75, 0, spring + open * .95);
+  s.quadraticCurveTo(open / 2, spring + open * .75, open / 2, spring);
+  s.lineTo(open / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h); s.lineTo(-w / 2, h); s.closePath(); return s;
+}
+function memorialGates() {
+  const g = new THREE.Group();
+  const centre = new THREE.Mesh(new THREE.ExtrudeGeometry(pointedArch(10, 12.5, 5, 6), { depth: 3, bevelEnabled: false }), stoneMat);
+  centre.position.z = -1.5; g.add(centre);
+  const gable = new THREE.Mesh(new THREE.ConeGeometry(4.2, 3.5, 4), stoneMat); gable.position.y = 14.2; gable.rotation.y = Math.PI / 4; gable.scale.set(1.3, 1, .5); g.add(gable);
+  for (const sx of [-1, 1]) {
+    for (const off of [5.6, 15]) {
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(2.6, 13 + (off < 6 ? 2 : 0), 2.6), stoneMat); pier.position.set(sx * off, (13 + (off < 6 ? 2 : 0)) / 2, 0); g.add(pier);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(1.9, 4.5, 4), stoneMat); cap.position.set(sx * off, 13 + (off < 6 ? 2 : 0) + 2.25, 0); cap.rotation.y = Math.PI / 4; g.add(cap);
+    }
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(14, 2.2, 1.1), stoneMat); wall.position.set(sx * 23, 1.1, 0); g.add(wall);
+  }
+  return shadowAll(g);
+}
+function chapel() {
+  const g = new THREE.Group();
+  const tex = facadeTexture('wood').clone(); tex.repeat.set(4, 1); tex.needsUpdate = true;
+  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: .9 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(18, 5.5, 8), [mat, mat, stoneMat, stoneMat, mat, mat]); body.position.y = 2.75; g.add(body);
+  const s = new THREE.Shape([new THREE.Vector2(-4.6, 0), new THREE.Vector2(4.6, 0), new THREE.Vector2(0, 6)]);
+  const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 19, bevelEnabled: false }), roofMat('#4a4440'));
+  roof.geometry.translate(0, 0, -9.5); roof.geometry.rotateY(Math.PI / 2); roof.position.y = 5.5; g.add(roof);
+  const cote = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.4, 2.6), new THREE.MeshStandardMaterial({ color: '#ece6d6', roughness: .9 })); cote.position.set(8.5, 11, 0); g.add(cote);
+  const spire = new THREE.Mesh(new THREE.ConeGeometry(1.7, 4.5, 4), roofMat('#4a4440')); spire.position.set(8.5, 14.5, 0); spire.rotation.y = Math.PI / 4; g.add(spire);
+  return shadowAll(g);
+}
+function observatory() {
+  const g = new THREE.Group();
+  const tex = facadeTexture('stonehouse').clone(); tex.repeat.set(4, 1.6); tex.needsUpdate = true;
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 8, 24), new THREE.MeshStandardMaterial({ map: tex, roughness: .9 })); drum.position.set(4, 4, 0); g.add(drum);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(4.5, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#a7afb2', metalness: .6, roughness: .35 }));
+  dome.position.set(4, 8, 0); g.add(dome);
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(9, 5, 7), stoneMat); wing.position.set(-3.5, 2.5, 0); g.add(wing);
+  return shadowAll(g);
+}
+function stadium() {
+  const g = new THREE.Group();
+  const k = canvas(256, 160), x = k.getContext('2d');
+  x.fillStyle = '#7f9c4c'; x.fillRect(0, 0, 256, 160);
+  x.strokeStyle = '#f2f0e6'; x.lineWidth = 2; x.strokeRect(40, 40, 176, 80); x.beginPath(); x.moveTo(128, 40); x.lineTo(128, 120); x.stroke();
+  x.globalAlpha = .45; for (let i = 1; i < 11; i++) { x.beginPath(); x.moveTo(40 + i * 16, 40); x.lineTo(40 + i * 16, 120); x.stroke(); }
+  const tex = new THREE.CanvasTexture(k); tex.colorSpace = THREE.SRGBColorSpace;
+  const field = new THREE.Mesh(new THREE.PlaneGeometry(128, 80), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
+  field.rotation.x = -Math.PI / 2; field.position.y = .14; field.receiveShadow = true; g.add(field);
+  const track = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 64), new THREE.MeshStandardMaterial({ color: '#9b7d62', roughness: 1 }));
+  track.rotation.x = -Math.PI / 2; track.scale.set(72, 44, 1); track.position.y = .12; g.add(track);
+  for (let i = 0; i < 6; i++) {
+    const step = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1 + i * 1.1, 70), woodMat); step.position.set(-78 - i * 2.2, (1 + i * 1.1) / 2, 0); g.add(step);
+  }
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(15, .5, 72), roofMat('#5a4a3c')); roof.position.set(-83, 11, 0); roof.rotation.z = -.12; g.add(roof);
+  return shadowAll(g);
+}
+
+/* ---------- the 1950 sites ---------- */
+const C = D.campus;
+const SITES = [
+  { id: 'college', name: 'College Building', date: '1910–13',
+    spec: { storeys: 3, storeyH: 5, roof: 'flat', merlons: false },
+    tower: { at: [77.5, 31.5], size: 10, h: 25 },
+    text: 'The first building begun on the campus, designed by Brown & Vallance of Montreal: 2½ storeys over a raised basement, greystone (local fieldstone), Collegiate Gothic, on an E-shaped plan. It stands at the head of the Bowl with its entrance front, oriel bays and central tower facing across it. It held the administration, classrooms, the library and Convocation Hall. Now the Peter MacKinnon Building, a National Historic Site.',
+    conf: 'Position and orientation: OSM outline (Peter MacKinnon Building + Administration). The building was expanded in 1985 and 2002, so part of the eastern block may be later. Flat parapeted roofline per photos; shaped gables and oriels are not modelled.' },
+  { id: 'chem', name: 'Chemistry Building', date: '1922–24',
+    spec: { storeys: 4, storeyH: 4.6, roof: 'flat', merlons: true },
+    tower: { at: [-96, -100.5], size: 9, h: 34 },
+    text: 'Greystone Collegiate Gothic laboratory building on the north side of the Bowl, with a tall pinnacled entrance tower. Now the Thorvaldson Building, after chemist Thorbergur Thorvaldson. USask News calls it the most visually striking building on campus when it opened in August 1924.',
+    conf: 'OSM outline of Thorvaldson with the northern part (the later Spinks addition) cut away at a straight line — the cut is my approximation.' },
+  { id: 'physics', name: 'Physics Building', date: '1919–21', unsure: true,
+    spec: { storeys: 3, storeyH: 4.6, roof: 'hip', inset: 'inset5', rise: 4.5 },
+    text: 'Part of the original ring of buildings around the Bowl. In summer 1948 Canada\'s first betatron was installed in a new annex built in an angle of the Physics Building and connected to it — so in 1950 this was a centre of Canadian nuclear physics. (A separate Betatron Building followed in 1951.)',
+    conf: 'OSM outline of today\'s Physics Building; it may include the 1967 Physics Addition. Roof form from a modern photo.' },
+  { id: 'sask', name: 'Saskatchewan Hall', date: '1910–12',
+    spec: { storeys: 4, storeyH: 3.7, roof: 'hip', inset: 'inset3', rise: 6, kind: 'stonehouse' },
+    text: 'Men\'s residence, originally called University Hall, built for about 150 students: greystone with steep slate roofs, gables and dormers. Part of the ring around the Bowl next to the College Building.',
+    conf: 'OSM outline (Athabasca Hall, 1964, is a separate outline and is omitted).' },
+  { id: 'qu', name: 'Qu\'Appelle Hall', date: '1914–16',
+    spec: { storeys: 4, storeyH: 3.7, roof: 'hip', inset: 'inset3', rise: 6, kind: 'stonehouse' },
+    text: 'Second residence, officially opened in 1916 and designed for 120 students. On the south-west side of the Bowl, beyond Saskatchewan Hall.',
+    conf: 'OSM outline of the main hall; the 1963 addition and Place Riel are omitted.' },
+  { id: 'eng', name: 'Engineering Building', date: '1910–12; rebuilt 1926', unsure: true,
+    spec: { storeys: 3, storeyH: 4.6, roof: 'flat', kind: 'redbrick' },
+    text: 'A three-storey red-brick building by Brown & Vallance, built in phases 1910–20, with forge, machine and wood shops, lecture halls and a drafting room. Gutted by fire in March 1925, it was rebuilt on the original foundation in reinforced concrete and tile to a design by Gentil J. K. Verbeke and reopened in January 1926. A new Engineering wing opened in 1948.',
+    conf: 'Today\'s Engineering complex is much larger (1961, 1963, 1982, 2002 additions); I kept only its western range facing the lawn. Which part of the complex stands on the 1912 foundation is NOT confirmed.' },
+  { id: 'fh', name: 'Field Husbandry Building', date: '1929',
+    spec: { storeys: 3, storeyH: 4.4, roof: 'hip', inset: 'inset3', rise: 3 },
+    text: 'Built as a direct result of the 1925 Engineering fire, which destroyed Field Husbandry\'s offices and seed stock. Designed by David Brown; stone-clad, finished 1929 at a cost of $260,000. Became Crop Science (1962) and is now the Archaeology Building.',
+    conf: 'OSM outline of today\'s Archaeology Building.' },
+  { id: 'kirk', name: 'School of Agriculture Building', date: '1947–49',
+    spec: { storeys: 3, storeyH: 4, roof: 'flat', kind: 'buff' },
+    text: 'Brand new in 1950. Designed by Frank J. Martin (Portnall & Stock), in buff brick and stone. Renamed Kirk Hall in 1962 after L. E. Kirk, Dean of Agriculture 1937–46.',
+    conf: 'OSM outline of Kirk Hall.' },
+  { id: 'mitchell', name: 'Soils & Dairy Science Building', date: 'c. 1947–49*', unsure: true,
+    spec: { storeys: 2, storeyH: 4.2, roof: 'flat', kind: 'buff' },
+    text: 'Sister building to the School of Agriculture Building, by the same architect and in the same materials. Renamed the John Mitchell Building in 1957.',
+    conf: 'OSM outline of the John Mitchell Building. The design is dated 1947; whether it was finished by 1950 is not confirmed.' },
+  { id: 'barn', name: 'Stone Barn', date: '1910–12',
+    spec: { storeys: 1, storeyH: 6, roof: 'hip', inset: 'inset5', rise: 9, kind: 'barn', roofColor: '#6e3a2b' },
+    text: 'The university\'s great stone barn, built for the College of Agriculture; its east wing housed the dairy herd. A Saskatoon municipal heritage property.',
+    conf: 'OSM outline; the barn\'s gambrel roofs are shown as a simple steep roof.' },
+  { id: 'obs', name: 'Observatory', date: '1928–30', build: observatory,
+    text: 'Designed by Gentil J. K. Verbeke and built in two phases: the domed tower was finished on 14 April 1929, the classroom wing on 23 January 1930 (about $23,000 in all). It houses a refracting telescope with a six-inch lens. Run by Mathematics at first, it passed to Physics around 1940.',
+    conf: 'Position from OSM; form simplified.' },
+  { id: 'emm', name: 'Emmanuel College', date: '1910–12', unsure: true,
+    spec: { storeys: 3, storeyH: 4, roof: 'hip', inset: 'inset3', rise: 5 },
+    text: 'Anglican theological college designed by Brown & Vallance, one of the first buildings on the campus. McLean Hall (1962) and St. Chad Chapel (1965–66) came later and are omitted. Since 2007 the old college building houses the Graduate Students\' Association Commons.',
+    conf: 'Shown on the outline OSM labels Emmanuel Chapel; the 1950 extent of the college building is NOT confirmed.' },
+  { id: 'rugby', name: 'Rugby Chapel', date: '1883; on campus 1912', build: chapel,
+    text: 'Built in 1883 in Prince Albert as a gift from the students of Rugby School, then moved and re-erected on the campus in 1912. Precursor of the College of Emmanuel and St. Chad.',
+    conf: 'Position from OSM; form simplified from a modern photo.' },
+  { id: 'standrews', name: 'St Andrew\'s College', date: '1922–23',
+    spec: { storeys: 3, storeyH: 4, roof: 'hip', inset: 'inset3', rise: 5 },
+    text: 'Presbyterian (from 1925, United Church) theological college, Collegiate Gothic in greystone.',
+    conf: 'OSM outline; may include later additions.' },
+  { id: 'school', name: 'Little Stone School', date: '1887; on campus 1911',
+    spec: { storeys: 1, storeyH: 4.5, roof: 'hip', inset: 'inset3', rise: 4, kind: 'stonehouse' },
+    text: 'Saskatoon\'s first permanent schoolhouse (1887), on the site of today\'s Victoria School. In 1911 the Golden West Chapter of the IODE moved it stone by stone to the campus to mark the coronation of George V. In 1950 it was a university storehouse; it was restored as a school museum in 1967.',
+    conf: 'Position from OSM.' },
+  { id: 'pres', name: 'President\'s Residence', date: '1911–13',
+    spec: { storeys: 2, storeyH: 3.8, roof: 'hip', inset: 'inset3', rise: 5, kind: 'stonehouse' },
+    text: 'Built for the university\'s president (Walter C. Murray in its early years) by Brown & Vallance, on the riverbank west of the academic buildings.',
+    conf: 'Position from OSM.' },
+  { id: 'fclub', name: 'Dean of Agriculture\'s Residence', date: '1911–12', unsure: true,
+    spec: { storeys: 2, storeyH: 3.6, roof: 'hip', inset: 'inset3', rise: 4.5, kind: 'stonehouse' },
+    text: 'A greystone residence by Brown & Vallance, finished in 1912 for the Dean of Agriculture. It became the Faculty Club in 1961 and was damaged by fire and rebuilt; today it is the University Club.',
+    conf: 'Shown on the outline of today\'s University Club, which may differ from the 1912 house. Sources disagree on the fire date (1964 or 1972).' },
+  { id: 'gates', name: 'Memorial Gates', date: '1927–28', build: memorialGates,
+    text: 'Designed by architect David R. Brown to honour university alumni who died in the First World War. Unveiled by President Walter C. Murray on 3 May 1928. They straddled the main road entrance to the campus.',
+    conf: 'Placed on today\'s Hospital Drive just north of College Drive (the gates are preserved in their original location). Arch design simplified.' },
+  { id: 'stadium', name: 'Griffiths Stadium', date: '1936', build: stadium, at: [62, 282],
+    text: 'Opened 3 October 1936 on the corner of College Drive and Cumberland Avenue — the site of the abandoned 1912 City Hospital project — and named for Joe Griffiths, Physical Director from 1919. It was replaced in 1967 by today\'s stadium about 200 m east, after College Drive was widened.',
+    conf: 'Corner location documented (1957 aerial caption, USask Archives). Field orientation and grandstand are approximate.' },
+  { id: 'bess', name: 'Bessborough Hotel', date: '1935',
+    spec: { storeys: 8, storeyH: 3.6, roof: 'hip', inset: 'inset5', rise: 14, kind: 'hotel', roofColor: COPPER },
+    text: 'Canadian National Railway\'s château-style hotel on the downtown riverbank, across the river from the campus.',
+    conf: 'OSM outline; height and roof approximate.' },
+];
+
+const pickables = [], blockers = [], labelEls = [];
+const labelsDiv = document.getElementById('labels');
+for (const s of SITES) {
+  const rec = C[s.id];
+  let g;
+  if (s.spec) g = footprintBuilding(rec, s.spec);
+  else {
+    g = s.build();
+    const ox = rec ? rec.obb.cx : s.id === 'gates' ? D.gates.x : s.at[0];
+    const oz = rec ? rec.obb.cz : s.id === 'gates' ? D.gates.z : s.at[1];
+    g.position.set(ox, heightAt(ox, oz), oz);
+    g.rotation.y = rec ? -rec.obb.ang : s.id === 'gates' ? Math.PI / 2 - D.gates.roadAng : 0;
+    if (s.id === 'stadium') g.rotation.y = -0.03;
+  }
+  scene.add(g);
+  if (s.tower) {
+    const [tx, tz] = s.tower.at, t = makeTower(s.tower.size, s.tower.h);
+    t.position.set(tx, heightAt(tx, tz) - 1, tz); t.rotation.y = -(rec ? rec.obb.ang : 0); scene.add(t);
+    t.traverse(m => { if (m.isMesh) m.userData.site = s; }); t.traverse(m => m.isMesh && pickables.push(m));
+  }
+  g.traverse(m => { if (m.isMesh || m.isInstancedMesh) { m.userData.site = s; pickables.push(m); } });
+  g.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(g); blockers.push(box);
+  const ctr = box.getCenter(new THREE.Vector3());
+  s.anchor = new THREE.Vector3(ctr.x, box.max.y + (s.tower ? s.tower.h - (box.max.y - box.min.y) + 12 : 4), ctr.z);
+  if (s.anchor.y < box.max.y + 4) s.anchor.y = box.max.y + 4;
+  s.focus = new THREE.Vector3(ctr.x, box.min.y + 6, ctr.z);
+  const el = document.createElement('div');
+  el.className = 'label' + (s.unsure ? ' unsure' : '');
+  el.innerHTML = `${s.name} <small>${s.date}</small>`;
+  el.onclick = () => select(s, true);
+  labelsDiv.appendChild(el); labelEls.push([el, s]);
+}
+
+/* ---------- roads & bridge ---------- */
+const roadMat = new THREE.MeshStandardMaterial({ color: '#9a948a', roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
+const pathMat = new THREE.MeshStandardMaterial({ color: '#cfc4a6', roughness: 1 });
+const bridgeMat = new THREE.MeshStandardMaterial({ color: '#bdb8ac', roughness: .9 });
+function ribbonGeo(lines) {
+  const pos = [], idx = [];
+  for (const { p, w, y } of lines) {
+    const pts = [];
+    for (let i = 0; i < p.length - 1; i++) {
+      const [ax, az] = p[i], [bx, bz] = p[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 8));
+      for (let k = 0; k < n; k++) pts.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]);
+    }
+    pts.push(p[p.length - 1]);
+    for (let i = 0; i < pts.length; i++) {
+      const [x, z] = pts[i], [nx_, nz_] = pts[Math.min(i + 1, pts.length - 1)], [px, pz] = pts[Math.max(i - 1, 0)];
+      let dx = nx_ - px, dz = nz_ - pz; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+      const ox = -dz * w / 2, oz = dx * w / 2, yy = y ?? heightAt(x, z) + .25, base = pos.length / 3;
+      pos.push(x + ox, y ?? heightAt(x + ox, z + oz) + .25, z + oz, x - ox, y ?? heightAt(x - ox, z - oz) + .25, z - oz);
+      if (i) idx.push(base - 2, base - 1, base, base - 1, base + 1, base);
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+const roadLines = [], bridgeSegs = [];
+for (const r of D.roads) {
+  if (r.n === 'University Bridge' || r.b) bridgeSegs.push(r); else roadLines.push({ p: r.p, w: r.w });
+}
+// approximate 1950 campus drive from the Memorial Gates to the Bowl, plus paths around the Bowl
+const BO = D.bowl, bowlAng = Math.atan2(Math.sin(BO.ang), Math.cos(BO.ang));
+const campusDrive = [[D.gates.x, D.gates.z], [D.gates.x + 10, 120], [-480, 70], [-330, 40], [-220, 25]];
+roadLines.push({ p: campusDrive, w: 8 });
+const roads = new THREE.Mesh(ribbonGeo(roadLines), roadMat); roads.receiveShadow = true; scene.add(roads);
+// bridge deck + concrete arches over the river
+for (const r of bridgeSegs) {
+  const ends = [r.p[0], r.p[r.p.length - 1]];
+  const deckY = Math.max(0, ...ends.map(([x, z]) => heightAt(x, z))) + .4;
+  const deck = new THREE.Mesh(ribbonGeo([{ p: r.p, w: 13, y: deckY }]), bridgeMat); deck.material.side = THREE.DoubleSide; scene.add(deck);
+  for (let i = 0; i < r.p.length - 1; i++) {
+    const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1], L = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bz - az, bx - ax);
+    const n = Math.max(1, Math.round(L / 52)), w = L / n;
+    for (let k = 0; k < n; k++) {
+      const cx = ax + (bx - ax) * (k + .5) / n, cz = az + (bz - az) * (k + .5) / n, ground = heightAt(cx, cz);
+      if (ground > -12) continue;
+      const hgt = deckY - ground + 3;
+      const a = new THREE.Mesh(new THREE.ExtrudeGeometry(archOutline(w, hgt, w - 5, hgt * .35, Math.min(1, (hgt * .6) / ((w - 5) / 2))), { depth: 11, bevelEnabled: false }), bridgeMat);
+      a.geometry.translate(0, 0, -5.5); a.rotation.y = -ang; a.position.set(cx, ground - 3, cz); a.castShadow = true; scene.add(a);
+    }
+  }
+}
+// the Bowl
+const bowlGroup = new THREE.Group(); bowlGroup.position.set(BO.cx, heightAt(BO.cx, BO.cz), BO.cz); bowlGroup.rotation.y = -bowlAng; scene.add(bowlGroup);
+const BA = 118, BB = 58;
+const bowlLawn = new THREE.Mesh(new THREE.CircleGeometry(1, 72), new THREE.MeshStandardMaterial({ color: '#8aac5c', roughness: 1 }));
+bowlLawn.rotation.x = -Math.PI / 2; bowlLawn.scale.set(BA, BB, 1); bowlLawn.position.y = .12; bowlLawn.receiveShadow = true; bowlGroup.add(bowlLawn);
+const bowlRing = new THREE.Mesh(new THREE.RingGeometry(.955, 1, 96), pathMat); bowlRing.rotation.x = -Math.PI / 2; bowlRing.scale.set(BA, BB, 1); bowlRing.position.y = .16; bowlGroup.add(bowlRing);
+for (const sgn of [-1, 1]) {
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(BA * 2 * .97, 2.5), pathMat); p.rotation.x = -Math.PI / 2; p.rotation.z = sgn * Math.atan2(BB, BA) * .9; p.position.y = .17; bowlGroup.add(p);
+}
+
+/* ---------- city houses (today's footprints standing in for 1950) ---------- */
+{
+  const bg = D.bg, n = bg.length;
+  const bodyGeo = new THREE.BoxGeometry(1, 1, 1); bodyGeo.translate(0, .5, 0);
+  const rs = new THREE.Shape([new THREE.Vector2(-.5, 0), new THREE.Vector2(.5, 0), new THREE.Vector2(0, 1)]);
+  const roofGeo = new THREE.ExtrudeGeometry(rs, { depth: 1, bevelEnabled: false }); roofGeo.translate(0, 0, -.5); roofGeo.rotateY(Math.PI / 2);
+  const bodies = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ roughness: .9 }), n);
+  const roofs = new THREE.InstancedMesh(roofGeo, roofMat('#5b5550'), n);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), r = rng(77);
+  const HOUSE = ['#e8e2d2', '#d9d2c0', '#c9c3b3', '#e4dcc8', '#b8b5a8', '#d3c7a6', '#a9b3a1'], SHOP = ['#9a5e47', '#a5735a', '#c2ae8a', '#8c6a55'];
+  let nr = 0;
+  bg.forEach(([cx, cz, L, Dd, ang, lv], i) => {
+    const small = L * Dd < 260, h = small ? 5.5 + r() * 2.5 : (lv || 2 + Math.floor(r() * 2)) * 3.6, y = heightAt(cx, cz);
+    q.setFromAxisAngle(up, -ang);
+    m.compose(new THREE.Vector3(cx, y - 1, cz), q, new THREE.Vector3(L, h + 1, Dd)); bodies.setMatrixAt(i, m);
+    bodies.setColorAt(i, new THREE.Color((small ? HOUSE : SHOP)[Math.floor(r() * (small ? HOUSE : SHOP).length)]));
+    if (small) { m.compose(new THREE.Vector3(cx, y + h, cz), q, new THREE.Vector3(L * 1.05, Math.min(L, Dd) * .5, Dd * 1.08)); roofs.setMatrixAt(nr++, m); }
+  });
+  roofs.count = nr;
+  for (const im of [bodies, roofs]) { im.castShadow = true; im.receiveShadow = true; scene.add(im); }
+}
+
+/* ---------- experimental plots on university land ---------- */
+const plots = (() => {
+  const list = [], r = rng(7), core = new THREE.Vector2(-40, -20);
+  for (let x = X0; x < X1; x += 46) for (let z = Z0; z < Z1; z += 30) {
+    const cx = x + 23, cz = z + 15;
+    if (kindAt(cx, cz) !== 4 || kindAt(cx - 22, cz - 14) !== 4 || kindAt(cx + 22, cz + 14) !== 4) continue;
+    if (new THREE.Vector2(cx, cz).distanceTo(core) < 330 && cz > -260) continue;
+    if (cx < -330) continue;
+    if (blockers.some(b => cx > b.min.x - 40 && cx < b.max.x + 40 && cz > b.min.z - 40 && cz < b.max.z + 40)) continue;
+    if (r() < .1) continue;
+    list.push([cx, cz]);
+  }
+  const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(42, 26).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 1 }), list.length);
+  const m = new THREE.Matrix4(), palette = ['#a28f5f', '#c2ad6b', '#6f8f43', '#8a7a52', '#94a85a', '#b59f60'];
+  list.forEach(([x, z], i) => { m.makeTranslation(x, heightAt(x, z) + .1, z); im.setMatrixAt(i, m); im.setColorAt(i, new THREE.Color(palette[Math.floor(r() * palette.length)])); });
+  im.receiveShadow = true; scene.add(im); return im;
+})();
+
+/* ---------- trees ---------- */
+const treeSpots = [];
+const blocked = (x, z, pad = 4) => blockers.some(b => x > b.min.x - pad && x < b.max.x + pad && z > b.min.z - pad && z < b.max.z + pad);
+function addTree(x, z, type = 'elm', s = 1) {
+  if (x < X0 || x > X1 || z < Z0 || z > Z1) return;
+  const k = kindAt(x, z); if (k === 1 || k === 2 || blocked(x, z)) return;
+  treeSpots.push({ x, z, type, s });
+}
+// elms ringing the Bowl
+for (let a = 0; a < Math.PI * 2; a += .075) {
+  for (const [ra, rb, s] of [[BA + 9, BB + 9, 1], [BA + 20, BB + 20, .9]]) {
+    const lx = Math.cos(a) * ra, lz = Math.sin(a) * rb;
+    addTree(BO.cx + lx * Math.cos(bowlAng) - lz * Math.sin(bowlAng), BO.cz + lx * Math.sin(bowlAng) + lz * Math.cos(bowlAng), 'elm', s);
+  }
+}
+// boulevard trees along streets; along College Drive and the campus drive
+for (const { p, w } of roadLines) for (let i = 0; i < p.length - 1; i++) {
+  const [ax, az] = p[i], [bx, bz] = p[i + 1], L = Math.hypot(bx - ax, bz - az), nx_ = -(bz - az) / L, nz_ = (bx - ax) / L;
+  for (let s = 6; s < L; s += 16) for (const sd of [-1, 1]) if (rand() < .7) addTree(ax + (bx - ax) * s / L + nx_ * sd * (w / 2 + 3.5), az + (bz - az) * s / L + nz_ * sd * (w / 2 + 3.5), 'elm', .8 + rand() * .3);
+}
+// riverbank woods
+for (let i = 0; i < 6000; i++) { const x = X0 + rand() * (X1 - X0), z = Z0 + rand() * (Z1 - Z0); if (kindAt(x, z) === 3 && rand() < .8) addTree(x, z, rand() < .2 ? 'spruce' : 'elm', .8 + rand() * .5); }
+// campus groves and shelterbelts
+for (let i = 0; i < 90; i++) addTree(-820 + rand() * 300, 40 + rand() * 120, rand() < .35 ? 'spruce' : 'elm');
+for (let i = 0; i < 160; i++) addTree(-340 + rand() * 560, -230 + rand() * 420, rand() < .3 ? 'spruce' : 'elm', .9);
+for (let z = -1000; z < 150; z += 7) addTree(345, z, 'poplar', .9);
+for (let x = -300; x < 900; x += 7) addTree(x, -300, 'poplar', .9);
+
+const deciduous = treeSpots.filter(t => t.type !== 'spruce'), conifers = treeSpots.filter(t => t.type === 'spruce');
+const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(.35, .55, 1, 6), woodMat, treeSpots.length);
+const crownMat = new THREE.MeshStandardMaterial({ roughness: .95, flatShading: true });
+const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), crownMat, deciduous.length);
+const cones = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 7), new THREE.MeshStandardMaterial({ color: '#3e5a3a', roughness: .95, flatShading: true }), conifers.length);
+const crownSummer = [], crownWinter = [];
+{
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  let di = 0, ci = 0;
+  treeSpots.forEach((t, i) => {
+    const y = heightAt(t.x, t.z), h = (t.type === 'poplar' ? 14 : 10 + rand() * 6) * t.s;
+    q.setFromAxisAngle(up, rand() * 6);
+    m.compose(p.set(t.x, y + h * .3, t.z), q, sc.set(t.s, h * .6, t.s)); trunks.setMatrixAt(i, m);
+    if (t.type === 'spruce') { m.compose(p.set(t.x, y + h * .6, t.z), q, sc.set(3.2 * t.s, h * 1.1, 3.2 * t.s)); cones.setMatrixAt(ci++, m); }
+    else {
+      const r = t.type === 'poplar' ? 2.6 * t.s : (4 + rand() * 2.5) * t.s;
+      m.compose(p.set(t.x, y + h * .75, t.z), q, sc.set(r, t.type === 'poplar' ? r * 2.6 : r * .85, r)); crowns.setMatrixAt(di, m);
+      const col = new THREE.Color(t.type === 'poplar' ? '#5f7f3a' : '#4f7036').offsetHSL((rand() - .5) * .04, 0, (rand() - .5) * .08);
+      crowns.setColorAt(di, col); crownSummer.push(col); crownWinter.push(new THREE.Color('#7d7268').offsetHSL(0, 0, (rand() - .5) * .06)); di++;
+    }
+  });
+  for (const im of [trunks, crowns, cones]) { im.castShadow = true; im.receiveShadow = true; scene.add(im); }
+}
+
+/* ---------- seasons, labels, selection ---------- */
+const roofSummer = new Map([...roofMats.values()].map(mat => [mat, mat.color.clone()]));
+function setWinter(on) {
+  groundGeo.attributes.color.array.set(on ? colWinter : colSummer); groundGeo.attributes.color.needsUpdate = true;
+  waterMat.color.set(on ? '#d9e1e5' : '#4d6e7b'); waterMat.roughness = on ? .9 : .22;
+  for (const [mat, col] of roofSummer) mat.color.copy(on ? new THREE.Color('#e9eef1') : col);
+  bowlLawn.material.color.set(on ? '#f1f4f6' : '#8aac5c');
+  roadMat.color.set(on ? '#cfccc6' : '#9a948a'); pathMat.color.set(on ? '#e2e6e8' : '#cfc4a6');
+  plots.visible = !on;
+  (on ? crownWinter : crownSummer).forEach((col, i) => crowns.setColorAt(i, col)); crowns.instanceColor.needsUpdate = true;
+  crownMat.transparent = on; crownMat.opacity = on ? .3 : 1; crownMat.depthWrite = !on; crownMat.needsUpdate = true;
+  scene.background.copy(on ? SKY.winter : SKY.summer); scene.fog.color.copy(scene.background);
+  sun.intensity = on ? 1.7 : 2.4; sun.position.set(-380, on ? 260 : 480, 420);
+}
+document.getElementById('tWinter').onchange = e => setWinter(e.target.checked);
+document.getElementById('tLabels').onchange = e => document.body.classList.toggle('nolabels', !e.target.checked);
+document.getElementById('tPhoto').onchange = e => document.body.classList.toggle('photo', e.target.checked);
+
+const list = document.getElementById('list');
+for (const s of SITES) {
+  const li = document.createElement('li'); if (s.unsure) li.className = 'unsure';
+  li.innerHTML = `<span>${s.name}</span><span>${s.date}</span>`; li.onclick = () => select(s, true); list.appendChild(li);
+}
+const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const info = document.getElementById('info');
+let fly = null;
+function select(s, travel) {
+  info.hidden = false;
+  const ph = PHOTOS[s.id];
+  const fig = ph ? `<figure><a href="${esc(ph.page)}" target="_blank" rel="noopener"><img src="${esc(ph.thumb)}" alt="${esc(s.name)}" loading="lazy"></a>
+    <figcaption>${esc(ph.when)} photo: ${esc(ph.artist)}, ${esc(ph.license)}, via <a href="${esc(ph.page)}" target="_blank" rel="noopener">Wikimedia Commons</a></figcaption></figure>` : '';
+  info.innerHTML = `<button aria-label="close">×</button><h2>${esc(s.name)}</h2><div class="date">${esc(s.date)}</div>${fig}<div>${esc(s.text)}</div><div class="conf"><b>Evidence:</b> ${esc(s.conf)}</div>`;
+  info.querySelector('button').onclick = () => info.hidden = true;
+  if (travel) {
+    const dir = camera.position.clone().sub(controls.target).normalize();
+    const dist = s.id === 'bess' ? 320 : 170;
+    fly = { t: 0, fromT: controls.target.clone(), toT: s.focus.clone(), fromP: camera.position.clone(), toP: s.focus.clone().add(dir.multiplyScalar(dist)) };
+    if (fly.toP.y < s.focus.y + 35) fly.toP.y = s.focus.y + 35;
+  }
+}
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
+renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(pickables, false)[0]; if (hit) select(hit.object.userData.site, false);
+});
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+const needle = document.getElementById('needle'), v = new THREE.Vector3(), clock = new THREE.Clock();
+function tick() {
+  const dt = clock.getDelta();
+  if (fly) { fly.t = Math.min(1, fly.t + dt / 1.4); const k = fly.t * fly.t * (3 - 2 * fly.t);
+    controls.target.lerpVectors(fly.fromT, fly.toT, k); camera.position.lerpVectors(fly.fromP, fly.toP, k); if (fly.t >= 1) fly = null; }
+  controls.update();
+  const az = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
+  needle.style.transform = `rotate(${az}rad)`;
+  for (const [el, s] of labelEls) {
+    v.copy(s.anchor).project(camera);
+    const dist = camera.position.distanceTo(s.anchor);
+    if (v.z > 1 || dist > 2200) { el.style.display = 'none'; continue; }
+    el.style.display = ''; el.style.left = `${(v.x + 1) / 2 * innerWidth}px`; el.style.top = `${(1 - v.y) / 2 * innerHeight}px`;
+    el.style.opacity = dist > 1100 ? .55 : 1;
+  }
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+tick();
+window.__ready = true;
+</script>
+</body>
+</html>
