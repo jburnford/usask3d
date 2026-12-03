@@ -24,6 +24,10 @@ def rel_poly(rid):
     outs = [Polygon([xy(g) for g in m['geometry'] if g]).buffer(0) for m in rels[rid]['members'] if 'geometry' in m and m['role'] == 'outer']
     return unary_union(outs)
 
+def member_poly(rid, wid):
+    m = next(m for m in rels[rid]['members'] if m['ref'] == wid)
+    return Polygon([xy(g) for g in m['geometry'] if g]).buffer(0)
+
 def rings(poly, tol=0.4):
     poly = poly.simplify(tol)
     polys = [poly] if poly.geom_type == 'Polygon' else list(poly.geoms)
@@ -49,6 +53,21 @@ def obb(poly):
     ang = math.atan2(e1[1], e1[0])
     return {'cx': round(r.centroid.x, 1), 'cz': round(r.centroid.y, 1), 'L': round(l1, 1), 'D': round(l2, 1), 'ang': round(ang, 4)}
 
+def band(poly, origin, axis, t_max, s_min=-1e4, s_max=1e4, keep_extra=None):
+    """Clip poly to the side of a line (through origin, along axis) where t = offset toward the left normal <= t_max,
+    and to s_min <= s <= s_max along the axis. In these local coords the left normal (ax_z, -ax_x) points north-east."""
+    ax = np.array(axis, float); ax /= np.linalg.norm(ax); n = np.array([ax[1], -ax[0]])
+    o = np.array(origin, float)
+    def pt(s_, t_): q = o + s_ * ax + t_ * n; return (q[0], q[1])
+    keep = Polygon([pt(s_min, -1e3), pt(s_max, -1e3), pt(s_max, t_max), pt(s_min, t_max)])
+    if keep_extra: keep = keep.union(Polygon([pt(a, b) for a, b in keep_extra]))
+    return poly.intersection(keep)
+
+def physics_1921(poly):
+    """The 1921 range along the Bowl (with its SE cross-wing and the rear stone wing beside the 1948 betatron annex).
+    Drops the large north-east block (probably the 1967 Physics Addition) and the low section beyond the cross-wing."""
+    return band(poly, (3, -64), (0.88, 0.47), t_max=19.5, s_max=72, keep_extra=[(12, 0), (32, 0), (32, 40), (12, 40)])
+
 # ---- the 1950 buildings: id -> (source polygons, optional clip) ----
 def find_way(name):
     for e in ways.values():
@@ -57,8 +76,8 @@ def find_way(name):
 
 CAMPUS = {
     'college':   way_poly(find_way('Peter MacKinnon Building')),   # the OSM 'Administration' block is the 1980s addition
-    'chem':      rel_poly(19658599).intersection(box(-400, -165, 400, 400)),   # southern (1920s) part; Spinks addition to the north omitted
-    'physics':   rel_poly(19606909),
+    'chem':      band(rel_poly(19658599), (-107, -117), (32, 13), t_max=4),   # 1924 range + west tower front; 1966 wing, Spinks and the east block omitted
+    'physics':   physics_1921(rel_poly(19606909)),
     'sask':      way_poly(find_way('Saskatchewan Hall')),
     'qu':        way_poly(find_way("Qu'Appele Hall")),
     'fh':        way_poly(find_way('Archaeology')),
@@ -73,6 +92,7 @@ CAMPUS = {
     'fclub':     way_poly(find_way('University Club')),
     'school':    way_poly(find_way('Little Stone School')),
     'bess':      way_poly(533217382),
+    'betatron':  member_poly(20150014, 275314807),        # 1948 betatron annex in the angle of the Physics Building
 }
 # Engineering: OSM outline is the whole modern complex; keep only its western range facing the lawn.
 eng = way_poly(find_way('Engineering'))

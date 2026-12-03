@@ -85,7 +85,7 @@
     Canada's Historic Places register (College Building); USask News, “If these halls of learning could talk” (2020);
     Wikipedia, “University of Saskatchewan” and “Griffiths Stadium”; Saskatoon heritage register and USask archives pages
     (Stone Barn, Field Husbandry, Kirk Hall, John Mitchell Building, Observatory, Little Stone Schoolhouse, Griffiths Stadium);
-    USask College of Engineering history pages; GSA Commons history; USask News, “USask's Thorvaldson Building turns 100” (2024); Jeff O'Brien, “If These Halls of Learning Could Talk,” Prairies North, Summer 2020.</p>
+    USask College of Engineering history pages; GSA Commons history; USask News, “USask's Thorvaldson Building turns 100” (2024); Jeff O'Brien, “If These Halls of Learning Could Talk,” Prairies North, Summer 2020; MemorySask (Kirk Hall); The Sheaf, “The writing on the wall: campus buildings and who they're named after” (2016).</p>
   </details>
 </aside>
 
@@ -495,13 +495,17 @@ const SITES = [
     conf: 'Position and orientation: OSM outline (Peter MacKinnon Building + Administration). The modern Administration Building tacked onto its back in the 1980s is omitted. Flat parapeted roofline per photos; shaped gables and oriels are not modelled.' },
   { id: 'chem', name: 'Chemistry Building', date: '1922–24',
     spec: { storeys: 3, storeyH: 5.4, roof: 'hip', inset: 'inset5', rise: 5 },
-    tower: { at: [-104, -105], size: 20, depth: 15, h: 25, ang: -0.48 + Math.PI, rich: true, turret: true, entrance: true },
+    tower: { at: [-131.9, -121.3], size: 14, depth: 14, h: 27, ang: -1.23, rich: true, turret: true, entrance: true },
     text: 'Officially opened on 22 August 1924 before 400 members of the British Association for the Advancement of Science, then touring Western Canada — one of the last campus buildings by Montreal architect David Brown in the Collegiate Gothic of the first building phase, and set apart by its scale and ornate detail. It housed Chemistry, the College of Pharmacy and the College of Home Economics. A massive square entrance tower with a pointed-arch doorway, great mullioned window, crenellated parapet, pinnacled corner shafts and a round stair turret stands beside a long laboratory wing with tall round-arched upper windows, gabled end pavilions and a slate roof. Renamed in 1966 for chemist Thorbergur Thorvaldson, inventor of sulphate-resistant cement.',
-    conf: 'Form follows archival photos from the 1920s and c. 1940. OSM outline of Thorvaldson with the northern part cut away at a straight line to remove later additions (three major additions since 1924) — the cut line and the tower\'s exact position on the plan are my approximations.' },
+    conf: 'Form follows archival photos from the 1920s, 1924 and c. 1940, a 1959 aerial and modern aerial and street views: the tower fronts west onto the entrance plaza, between two gabled bays, and the dormered laboratory range runs south-east from it along the Bowl. Footprint: the southern range of today\'s Thorvaldson outline (OSM); the 1966 wing to the north, the Spinks Addition and the flat-roofed block to the north-east are left out. That north-east block\'s date is unknown; the 1959 aerial shows a low building beyond the east end of the range, but not clearly enough to date it.' },
   { id: 'physics', name: 'Physics Building', date: '1919–21', unsure: true,
     spec: { storeys: 3, storeyH: 4.6, roof: 'hip', inset: 'inset5', rise: 4.5 },
     text: 'Part of the original ring of buildings around the Bowl. In summer 1948 Canada\'s first betatron was installed in a new annex built in an angle of the Physics Building and connected to it — so in 1950 this was a centre of Canadian nuclear physics. (A separate Betatron Building followed in 1951.)',
-    conf: 'OSM outline of today\'s Physics Building; it may include the 1967 Physics Addition. Roof form from a modern photo.' },
+    conf: 'Footprint: the range along the Bowl from today\'s Physics outline (OSM), with its south-east cross-wing and the rear stone wing beside the betatron annex. Left out: the large flat-roofed block to the north-east (probably the 1967 Physics Addition) and the low section beyond the cross-wing, whose date is unknown. Slate roof with dormers between flat-topped hips, from a modern aerial view; the cross-wing\'s gables are not modelled.' },
+  { id: 'betatron', name: 'Betatron annex', date: '1948',
+    spec: { storeys: 1, storeyH: 5, roof: 'flat' },
+    text: 'Built in summer 1948 in an angle of the Physics Building to house Canada\'s first betatron, a particle accelerator for nuclear physics and radiation research.',
+    conf: 'OSM outline of the one-storey block in the angle between the Physics range and its rear wing; that this is the 1948 annex is my inference from its position.' },
   { id: 'sask', name: 'Saskatchewan Hall', date: '1910–12',
     spec: { storeys: 4, storeyH: 3.7, roof: 'hip', inset: 'inset3', rise: 6, kind: 'stonehouse' },
     text: 'Men\'s residence, originally called University Hall, built for about 150 students: greystone with steep slate roofs, gables and dormers. Part of the ring around the Bowl next to the College Building.',
@@ -518,14 +522,14 @@ const SITES = [
     spec: { storeys: 4, storeyH: 3.9, roof: 'gable', pitch: .55, skylights: 5 },
     text: 'Built as a direct result of the 1925 Engineering fire, which destroyed Field Husbandry\'s offices and seed stock. Designed by David Brown; stone-clad, finished 1929 at a cost of $260,000. Three storeys over a raised basement, with a slate roof lit by skylights between steep coped gable ends, round-arched ground-floor windows and an off-centre gabled porch with a pointed-arch door. Became Crop Science (1962) and is now the Archaeology Building — reputedly the most haunted building on campus.',
     conf: 'OSM outline of today\'s Archaeology Building; form follows a 1929 photograph (USask Photograph Collection A-276). The entrance porch is not modelled.' },
-  { id: 'kirk', name: 'School of Agriculture Building', date: '1947–49',
+  { id: 'kirk', name: 'School of Agriculture Building', date: '1948–49',
     spec: { storeys: 3, storeyH: 4, roof: 'flat', kind: 'buff' },
-    text: 'Brand new in 1950. Designed by Frank J. Martin (Portnall & Stock), in buff brick and stone. Renamed Kirk Hall in 1962 after L. E. Kirk, Dean of Agriculture 1937–46.',
-    conf: 'OSM outline of Kirk Hall.' },
-  { id: 'mitchell', name: 'Soils & Dairy Science Building', date: 'c. 1947–49*', unsure: true,
+    text: 'Brand new in 1950. The largest of the post-war “Agriculture group” (with the Soils and Dairy Laboratories and a Virus Laboratory), built 1948–49 for about $600,000 to designs by Frank J. Martin of Portnall & Stock: three storeys of yellow brick and stone under a flat roof. It housed the School of Agriculture and was also its students\' residence, with a bedroom for every student, common rooms, an auditorium and a cafeteria. Renamed Kirk Hall in 1962 after L. E. Kirk, the forage-crop breeder who was Dean of Agriculture from 1937. The School moved out in 1991; the building now holds university offices.',
+    conf: 'OSM outline of Kirk Hall. Sources: MemorySask (University of Saskatchewan - Kirk Hall); The Sheaf, 18 Sep 2016.' },
+  { id: 'mitchell', name: 'Soils & Dairy Science Building', date: '1948–49',
     spec: { storeys: 2, storeyH: 4.2, roof: 'flat', kind: 'buff' },
-    text: 'Sister building to the School of Agriculture Building, by the same architect and in the same materials. Renamed the John Mitchell Building in 1957.',
-    conf: 'OSM outline of the John Mitchell Building. The design is dated 1947; whether it was finished by 1950 is not confirmed.' },
+    text: 'The Soils and Dairy Laboratories, built 1948–49 with the School of Agriculture Building as part of the same “Agriculture group”, by the same architect and in the same materials. Renamed the John Mitchell Building in 1957, a year after the sudden death of soil scientist John Mitchell.',
+    conf: 'OSM outline of the John Mitchell Building; whether that outline includes later additions is not confirmed. The Virus Laboratory of the same group is not modelled because I could not locate it.' },
   { id: 'barn', name: 'Stone Barn', date: '1910–12', world: true, unsure: true,
     build: () => barnComplex([[400, 57, 50, 17, 28.4], [442, 68, 44, 15, -61.6], [479, 75, 54, 15, 27.3]]),
     text: 'The university\'s great stone barn, built for the College of Agriculture; its east wing housed the dairy herd. A Saskatoon municipal heritage property.',
@@ -636,13 +640,15 @@ for (const r of D.roads) {
   if (r.n === 'University Bridge' || r.b) bridgeSegs.push(r); else roadLines.push({ p: r.p, w: r.w });
 }
 // approximate 1950 campus drive from the Memorial Gates to the Bowl, plus paths around the Bowl
-const BO = D.bowl, bowlAng = Math.atan2(Math.sin(BO.ang), Math.cos(BO.ang));
-const BA = 118, BB = 58;
+// The 1950 Bowl: today's central green is larger and extends west; the oval is refitted to the space the 1950 buildings leave
+// (the 1924 photo from the Chemistry tower shows the drive running from below the tower to the College Building).
+const BO = { ...D.bowl, cx: -34, cz: -24 }, bowlAng = Math.atan2(Math.sin(BO.ang), Math.cos(BO.ang));
+const BA = 95, BB = 34;
 const bowlPt = (lx, lz) => [BO.cx + lx * Math.cos(bowlAng) - lz * Math.sin(bowlAng), BO.cz + lx * Math.sin(bowlAng) + lz * Math.cos(bowlAng)];
 { const ring = []; for (let a = 0; a <= Math.PI * 2 + .001; a += Math.PI / 60) ring.push(bowlPt(Math.cos(a) * (BA + 5), Math.sin(a) * (BB + 5))); roadLines.push({ p: ring, w: 9 }); }
-const campusDrive = [[D.gates.x, D.gates.z], [D.gates.x + 10, 120], [-480, 70], [-330, 40], [-220, 25]];
+const campusDrive = [[D.gates.x, D.gates.z], [D.gates.x + 10, 120], [-480, 70], [-330, 40], [-220, 25], [-150, -22], [-117, -42]];
 roadLines.push({ p: campusDrive, w: 8 });
-roadLines.push({ p: [[-46, 214], [-50, 160], [-57, 110], [-58, 55], [-63, 30]], w: 8 });   // north from College Dr at Cumberland Ave (1959 aerial)
+roadLines.push({ p: [[-46, 214], [-50, 160], [-62, 122], [-55, 95], [-39, 63], [-31, 42], [-29, 21]], w: 8 });   // north from College Dr at Cumberland Ave, between the two residences, to the Bowl (1959 aerial)
 const roads = new THREE.Mesh(ribbonGeo(roadLines), roadMat); roads.receiveShadow = true; scene.add(roads);
 // bridge deck + concrete arches over the river
 for (const r of bridgeSegs) {

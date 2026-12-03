@@ -13,14 +13,14 @@ and the Wikimedia Commons photos).
 
 | Layer | Source |
 |---|---|
-| Building positions and footprints | OpenStreetMap outlines of the buildings that survive today; later wings cut away where identifiable (Spinks addition to Thorvaldson, most of the Engineering complex, the 1980s Administration addition behind the College Building) |
+| Building positions and footprints | OpenStreetMap outlines of the buildings that survive today; later wings cut away where identifiable (Thorvaldson cut back to its 1924 range: the 1966 wing, Spinks Addition and a north-east block omitted; Physics cut back to its 1921 range: the large north-east block and the low section beyond the cross-wing omitted; most of the Engineering complex; the 1980s Administration addition behind the College Building) |
 | River, banks, sandbars, University Bridge, College Drive, street grid | OpenStreetMap (riverbank heights are a smooth fall-off from the water edge, not survey data) |
 | Heights, roof forms, materials | Modern photos on Wikimedia Commons (credited in each info card); archival photographs of the Chemistry Building (1924 opening, 1920s, c.1940, CNR postcard), Field Husbandry (1929, USask Photograph Collection A-276), the Engineering fire (1925), the Observatory (c.1930), the Bowl (1924) and campus aerials (c.1950, 1959, late 1950s) |
-| Dates and histories | Jeff O'Brien, "If These Halls of Learning Could Talk", *Prairies North* (Summer 2020); Canada's Historic Places, USask News, USask Archives (MemorySask), Saskatoon heritage register, Wikipedia, USask Engineering and GSA history pages |
+| Dates and histories | MemorySask (Kirk Hall); *The Sheaf*, "The writing on the wall" (18 Sep 2016); Jeff O'Brien, "If These Halls of Learning Could Talk", *Prairies North* (Summer 2020); Canada's Historic Places, USask News, USask Archives (MemorySask), Saskatoon heritage register, Wikipedia, USask Engineering and GSA history pages |
 | City houses | Today's OSM footprints standing in for the 1950 neighbourhoods; tall/modern buildings dropped |
 
 Post-1950 buildings (Murray Library 1956, University Hospital 1955, Memorial Union 1955, Arts 1960, etc.) are omitted.
-The 1950 campus roads and paths, the Bowl's oval, trees and the experimental plots are approximations.
+The 1950 campus roads and paths, trees and the experimental plots are approximations. The Bowl's oval is refitted to the space the 1950 buildings leave (today's central green is larger and extends further west).
 
 ## Rebuilding
 
