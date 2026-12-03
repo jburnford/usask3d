@@ -13,10 +13,10 @@ and the Wikimedia Commons photos).
 
 | Layer | Source |
 |---|---|
-| Building positions and footprints | OpenStreetMap outlines of the buildings that survive today; later wings cut away where identifiable (Spinks addition to Thorvaldson, most of the Engineering complex) |
+| Building positions and footprints | OpenStreetMap outlines of the buildings that survive today; later wings cut away where identifiable (Spinks addition to Thorvaldson, most of the Engineering complex, the 1980s Administration addition behind the College Building) |
 | River, banks, sandbars, University Bridge, College Drive, street grid | OpenStreetMap (riverbank heights are a smooth fall-off from the water edge, not survey data) |
-| Heights, roof forms, materials | Modern photos on Wikimedia Commons (credited in each info card) |
-| Dates and histories | Canada's Historic Places, USask News, USask Archives (MemorySask), Saskatoon heritage register, Wikipedia, USask Engineering and GSA history pages |
+| Heights, roof forms, materials | Modern photos on Wikimedia Commons (credited in each info card); archival photographs of the Chemistry Building (1924 opening, 1920s, c.1940, CNR postcard), Field Husbandry (1929, USask Photograph Collection A-276), the Engineering fire (1925), the Observatory (c.1930), the Bowl (1924) and campus aerials (c.1950, 1959, late 1950s) |
+| Dates and histories | Jeff O'Brien, "If These Halls of Learning Could Talk", *Prairies North* (Summer 2020); Canada's Historic Places, USask News, USask Archives (MemorySask), Saskatoon heritage register, Wikipedia, USask Engineering and GSA history pages |
 | City houses | Today's OSM footprints standing in for the 1950 neighbourhoods; tall/modern buildings dropped |
 
 Post-1950 buildings (Murray Library 1956, University Hospital 1955, Memorial Union 1955, Arts 1960, etc.) are omitted.
@@ -38,4 +38,6 @@ python3 -P build/build.py build/template.html data/data.json data/commons_photos
 ## Credits and licences
 
 - Map data © OpenStreetMap contributors, available under the Open Database Licence (ODbL).
-- Photos are hot-linked from Wikimedia Commons under the licences shown in the model (CC BY / CC BY-SA, public domain).
+- Photos are hot-linked from Wikimedia Commons under the licences shown in the model (CC BY / CC BY-SA, public domain),
+  except the 1924 Chemistry Building opening photo (University Archives and Special Collections, B-245), hot-linked from USask News.
+  The other archival photographs were used only as modelling references and are not reproduced.

@@ -1,5 +1,5 @@
 """Turn the OSM extract into compact model data for the 1950 campus model.
-Usage: python3 -P build/extract.py osm/campus.json data/data.json
+Usage: python3 -P extract.py osm_dl/campus.json out/data.json
 Coordinates: x = metres east, z = metres south of (52.1310, -106.6340)."""
 import json, sys, math, base64
 import numpy as np
@@ -56,7 +56,7 @@ def find_way(name):
     raise KeyError(name)
 
 CAMPUS = {
-    'college':   unary_union([way_poly(find_way('Peter MacKinnon Building')), way_poly(find_way('Administration'))]),
+    'college':   way_poly(find_way('Peter MacKinnon Building')),   # the OSM 'Administration' block is the 1980s addition
     'chem':      rel_poly(19658599).intersection(box(-400, -165, 400, 400)),   # southern (1920s) part; Spinks addition to the north omitted
     'physics':   rel_poly(19606909),
     'sask':      way_poly(find_way('Saskatchewan Hall')),

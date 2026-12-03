@@ -16,6 +16,11 @@ for k, t in PICK.items():
     when = re.search(r'(1[89]\d\d|20\d\d)', it['date'] or '')
     photos[k] = {'thumb': it['thumb'], 'page': it['page'], 'artist': clean(it['artist'])[:80], 'license': it['license'] or 'see file page',
                  'when': (when.group(1) if when else 'Undated')}
+# archival photos from outside Commons
+photos['chem'] = {'thumb': 'https://news.usask.ca/images/2024/opening_thorv_web.jpg',
+                  'page': 'https://news.usask.ca/articles/community/2024/usask-thorvaldson-building-turns-100.php',
+                  'artist': 'official opening, University Archives and Special Collections, B-245', 'license': '',
+                  'when': '1924', 'via': 'USask News'}
 s = open(tpl).read().replace('/*__DATA__*/null', open(data).read()).replace('/*__PHOTOS__*/null', json.dumps(photos))
 open(out, 'w').write(s)
 for k, v in photos.items(): print(k, v['when'], v['artist'][:40], v['license'])
