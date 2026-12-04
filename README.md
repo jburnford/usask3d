@@ -7,6 +7,9 @@ and the Wikimedia Commons photos).
 - Drag to orbit, right-drag to pan, scroll to zoom; click a building or a list entry for its history,
   a credited photo and a note on how well its 1950 form is evidenced.
 - Toggles: labels, winter, and a sepia "1950 photo" tint.
+- Turn on Winter to reveal **Play Snowman Zombies**, a first-person game that starts in the Bowl.
+  Use the on-screen controls on a phone or tablet. **Exit game** returns to the campus viewer.
+- On touchscreens, drag to orbit, pinch to zoom, and tap a building or open the Buildings list for its history.
 - Entries marked `*` (dashed labels) have an unconfirmed date, extent or position.
 
 ## How it is built

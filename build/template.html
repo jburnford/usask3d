@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>University of Saskatchewan, c. 1950 — interpretive 3D model</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
   :root { --ink:#1f2328; --muted:#6b6458; --accent:#7a5c2e; }
   html,body { margin:0; height:100%; overflow:hidden; background:#a9c6dd; font-family: Georgia, "Times New Roman", serif; color:var(--ink); }
@@ -20,9 +20,14 @@
   #panel h1 { font-size:17px; margin:0 0 2px; }
   #panel .sub { color:var(--muted); margin:0 0 10px; font-style:italic; }
   #panel .toggles label { display:inline-flex; align-items:center; gap:4px; margin:0 10px 6px 0; cursor:pointer; }
+  #play-zombies { margin:0 0 8px; }
+  #buildings[open] > summary { margin-bottom:4px; }
+  #buildings summary { cursor:pointer; }
+  body.fps-active #labels, body.fps-active #panel, body.fps-active #hint { display:none; }
   #panel ul { list-style:none; padding:0; margin:6px 0 10px; }
-  #panel li { padding:3px 4px; cursor:pointer; border-radius:3px; display:flex; justify-content:space-between; gap:8px; }
-  #panel li:hover { background:rgba(122,92,46,.12); }
+  #panel li button { display:flex; justify-content:space-between; gap:8px; width:100%; padding:3px 4px; cursor:pointer;
+                     border:0; border-radius:3px; background:none; color:inherit; font:inherit; text-align:left; }
+  #panel li button:hover, #panel li button:focus-visible { background:rgba(122,92,46,.12); }
   #panel li span:last-child { color:var(--muted); font-size:12px; white-space:nowrap; }
   #panel li.unsure span:first-child::after { content:" *"; color:#a0522d; }
   #panel details { margin-top:6px; color:#3a372f; }
@@ -43,7 +48,65 @@
   #needle::before { content:""; position:absolute; left:-6px; top:-20px; border:6px solid transparent; border-bottom:20px solid #8b2e1f; border-top:0; }
   #needle::after { content:"N"; position:absolute; left:-5px; top:-34px; font-size:11px; font-weight:bold; }
   #hint { position:fixed; left:50%; bottom:12px; transform:translateX(-50%); font-size:12px; color:#2a2a2a;
-          background:rgba(246,243,236,.8); padding:4px 10px; border-radius:4px; }
+          background:rgba(246,243,236,.8); padding:4px 10px; border-radius:4px; pointer-events:none; }
+  #hint-touch { display:none; }
+
+  .usask-fps-hud { display:none; position:fixed; inset:0; z-index:4; pointer-events:none; color:#f8fafc;
+                   font:14px system-ui, sans-serif; }
+  .usask-fps-hud.visible { display:block; }
+  .usask-fps-hud button, #play-zombies { cursor:pointer; border:1px solid #8da3b4; border-radius:6px;
+                                       padding:8px 12px; background:#233242; color:#fff; font:600 13px system-ui, sans-serif; }
+  .usask-fps-hud button:focus-visible, #play-zombies:focus-visible { outline:2px solid #e9bb66; outline-offset:2px; }
+  .usask-fps-status { position:absolute; top:max(12px, env(safe-area-inset-top)); left:max(12px, env(safe-area-inset-left));
+                      padding:8px; border-radius:8px; background:rgba(15,23,42,.9); }
+  .usask-fps-actions { display:flex; gap:6px; margin-top:6px; pointer-events:auto; }
+  .usask-fps-crosshair { position:absolute; top:50%; left:50%; width:16px; height:16px; transform:translate(-50%,-50%);
+                        border:1.5px solid rgba(255,255,255,.85); border-radius:50%; box-shadow:0 0 2px #151a24; }
+  .usask-fps-frost { position:absolute; inset:0; opacity:0; transition:opacity .16s; box-shadow:inset 0 0 90px rgba(56,189,248,.8); }
+  .usask-fps-help { position:absolute; bottom:max(12px, env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
+                    width:max-content; max-width:calc(100% - 40px); padding:7px 12px; text-align:center;
+                    border-radius:8px; background:rgba(15,23,42,.9); }
+  .usask-fps-modal { position:absolute; inset:0; display:grid; place-items:center; pointer-events:auto;
+                     background:rgba(2,6,23,.72); }
+  .usask-fps-modal[hidden] { display:none; }
+  .usask-fps-card { max-width:calc(100% - 56px); padding:16px; text-align:center; background:#162332; border-radius:8px; }
+  .usask-fps-card h2 { font-size:18px; margin:0; }
+  .usask-fps-card button { margin:3px; }
+  .usask-fps-touch, .usask-fps-touch-hint { display:none; }
+
+  @media (max-width: 720px), (pointer: coarse) and (max-height: 540px) {
+    #panel { top:max(8px, env(safe-area-inset-top)); left:max(8px, env(safe-area-inset-left));
+             width:min(300px, 80vw); max-height:calc(100dvh - 24px - env(safe-area-inset-top)); padding:9px 10px; }
+    #panel .sub { margin-bottom:4px; }
+    #panel .toggles { display:flex; flex-wrap:wrap; column-gap:10px; }
+    #panel .toggles label { min-height:40px; margin:0; }
+    #panel summary { min-height:38px; align-content:center; }
+    #panel li button { min-height:44px; align-items:center; }
+    #play-zombies { min-height:44px; }
+    #compass { right:max(8px, env(safe-area-inset-right)); top:max(8px, env(safe-area-inset-top)); width:46px; height:46px; }
+    #info { width:min(380px, calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+            right:max(8px, env(safe-area-inset-right)); bottom:max(8px, env(safe-area-inset-bottom));
+            max-height:48dvh; z-index:2; }
+    #info button { width:44px; height:44px; top:0; right:0; }
+    #info h2 { padding-right:28px; }
+    #info img { max-height:25dvh; object-fit:contain; }
+    #hint { bottom:max(8px, env(safe-area-inset-bottom)); width:max-content; max-width:calc(100% - 32px); text-align:center; }
+    .label small { display:none; }
+  }
+  @media (pointer: coarse) {
+    #hint-mouse, .usask-fps-help { display:none; }
+    #hint-touch { display:inline; }
+    .usask-fps-touch-hint { display:block; margin-top:4px; font-size:12px; }
+    .usask-fps-hud button { min-width:44px; min-height:44px; }
+    .usask-fps-touch { display:flex; justify-content:space-between; align-items:end; gap:8px; position:absolute;
+                       inset:auto max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+    .usask-fps-touch button { pointer-events:auto; touch-action:none; user-select:none; background:rgba(25,37,51,.94); }
+    .usask-fps-movement { display:grid; grid-template-columns:repeat(3, 44px); gap:4px; }
+    .usask-fps-movement button:first-child { grid-column:2; }
+    .usask-fps-movement button:nth-child(2) { grid-column:1; }
+    .usask-fps-tools { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+    #usask-fps-tool { grid-column:1 / -1; }
+  }
 </style>
 <script type="importmap">
 { "imports": {
@@ -64,8 +127,12 @@
     <label><input type="checkbox" id="tWinter"> Winter</label>
     <label><input type="checkbox" id="tPhoto"> 1950 photo tint</label>
   </div>
-  <strong>Buildings</strong> <small style="color:var(--muted)">(click to fly there; * = date, extent or position not verified)</small>
-  <ul id="list"></ul>
+  <button type="button" id="play-zombies" hidden>Play Snowman Zombies</button>
+  <details id="buildings" open>
+    <summary><strong>Buildings</strong></summary>
+    <small style="color:var(--muted)">* = date, extent or position not verified</small>
+    <ul id="list"></ul>
+  </details>
   <details>
     <summary><strong>How was this built? How accurate is it?</strong></summary>
     <p><b>Positions and footprints</b> are traced from current OpenStreetMap outlines of the buildings that survive today
@@ -91,25 +158,36 @@
 
 <div id="info" hidden></div>
 <div id="compass"><div id="needle"></div></div>
-<div id="hint">Drag to orbit · right-drag to pan · scroll to zoom · click a building</div>
+<div id="hint"><span id="hint-mouse">Drag to orbit · right-drag to pan · scroll to zoom · click a building</span><span id="hint-touch">Drag to orbit · pinch to zoom · tap a building</span></div>
 
 <script>window.CAMPUS_DATA = /*__DATA__*/null; window.CAMPUS_PHOTOS = /*__PHOTOS__*/null;</script>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
+/*__FPS_ZOMBIES__*/
+
 const D = window.CAMPUS_DATA, PHOTOS = window.CAMPUS_PHOTOS || {};
 const [X0, X1, Z0, Z1] = D.bounds;
+const touchScreen = matchMedia('(pointer: coarse)').matches;
+const compactPanel = matchMedia('(max-width: 720px), (pointer: coarse) and (max-height: 540px)');
+const buildingList = document.getElementById('buildings');
+const syncPanel = () => { buildingList.open = !compactPanel.matches; };
+compactPanel.addEventListener('change', syncPanel);
+syncPanel();
 
 /* ---------- renderer, camera, light ---------- */
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, touchScreen ? 1.25 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 document.getElementById('app').appendChild(renderer.domElement);
+renderer.domElement.tabIndex = -1;
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
 
 const scene = new THREE.Scene();
@@ -131,7 +209,8 @@ scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff0d8', 2.4);
 sun.position.set(-380, 480, 420);
 sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096);
+const shadowSize = touchScreen ? 1536 : 4096;
+sun.shadow.mapSize.set(shadowSize, shadowSize);
 Object.assign(sun.shadow.camera, { left: -750, right: 750, top: 750, bottom: -750, near: 10, far: 2000 });
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.6;
@@ -651,10 +730,12 @@ roadLines.push({ p: campusDrive, w: 8 });
 roadLines.push({ p: [[-46, 214], [-50, 160], [-62, 122], [-55, 95], [-39, 63], [-31, 42], [-29, 21]], w: 8 });   // north from College Dr at Cumberland Ave, between the two residences, to the Bowl (1959 aerial)
 const roads = new THREE.Mesh(ribbonGeo(roadLines), roadMat); roads.receiveShadow = true; scene.add(roads);
 // bridge deck + concrete arches over the river
+const bridgeDecks = [];
 for (const r of bridgeSegs) {
   const ends = [r.p[0], r.p[r.p.length - 1]];
   const deckY = Math.max(0, ...ends.map(([x, z]) => heightAt(x, z))) + .4;
   const deck = new THREE.Mesh(ribbonGeo([{ p: r.p, w: 13, y: deckY }]), bridgeMat); deck.material.side = THREE.DoubleSide; scene.add(deck);
+  bridgeDecks.push(deck);
   for (let i = 0; i < r.p.length - 1; i++) {
     const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1], L = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bz - az, bx - ax);
     const n = Math.max(1, Math.round(L / 52)), w = L / n;
@@ -778,15 +859,16 @@ function setWinter(on) {
   crownMat.transparent = on; crownMat.opacity = on ? .3 : 1; crownMat.depthWrite = !on; crownMat.needsUpdate = true;
   scene.background.copy(on ? SKY.winter : SKY.summer); scene.fog.color.copy(scene.background);
   sun.intensity = on ? 1.7 : 2.4; sun.position.set(-380, on ? 260 : 480, 420);
+  renderer.shadowMap.needsUpdate = true;
 }
-document.getElementById('tWinter').onchange = e => setWinter(e.target.checked);
-document.getElementById('tLabels').onchange = e => document.body.classList.toggle('nolabels', !e.target.checked);
 document.getElementById('tPhoto').onchange = e => document.body.classList.toggle('photo', e.target.checked);
 
 const list = document.getElementById('list');
 for (const s of SITES) {
   const li = document.createElement('li'); if (s.unsure) li.className = 'unsure';
-  li.innerHTML = `<span>${s.name}</span><span>${s.date}</span>`; li.onclick = () => select(s, true); list.appendChild(li);
+  li.innerHTML = `<button type="button"><span>${s.name}</span><span>${s.date}</span></button>`;
+  li.firstElementChild.onclick = () => select(s, true);
+  list.appendChild(li);
 }
 const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 const info = document.getElementById('info');
@@ -799,6 +881,7 @@ function select(s, travel) {
   info.innerHTML = `<button aria-label="close">×</button><h2>${esc(s.name)}</h2><div class="date">${esc(s.date)}</div>${fig}<div>${esc(s.text)}</div><div class="conf"><b>Evidence:</b> ${esc(s.conf)}</div>`;
   info.querySelector('button').onclick = () => info.hidden = true;
   if (travel) {
+    if (compactPanel.matches) buildingList.open = false;
     const dir = camera.position.clone().sub(controls.target).normalize();
     const dist = s.id === 'bess' ? 320 : 170;
     fly = { t: 0, fromT: controls.target.clone(), toT: s.focus.clone(), fromP: camera.position.clone(), toP: s.focus.clone().add(dir.multiplyScalar(dist)) };
@@ -806,31 +889,107 @@ function select(s, travel) {
   }
 }
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
-renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+const winterToggle = document.getElementById('tWinter');
+const playZombies = document.getElementById('play-zombies');
+const fps = initUsaskFpsZombies({
+  scene, camera, controls, renderer, sunLight: sun,
+  spawnPoint: new THREE.Vector2(BO.cx, BO.cz),
+  spawnHeading: Math.atan2(BO.cx - C.college.obb.cx, BO.cz - C.college.obb.cz),
+  worldMeshes: [...pickables, ...bridgeDecks],
+  terrainHeight: (x, z) => Math.max(heightAt(x, z), water.position.y),
+  canSpawn: (x, z) => x >= X0 && x <= X1 && z >= Z0 && z <= Z1 && !blocked(x, z, 1),
+  onModeChange(active) {
+    document.body.classList.toggle('fps-active', active);
+    renderer.shadowMap.needsUpdate = true;
+    if (active) {
+      fly = null;
+      down = null;
+      info.hidden = true;
+      renderer.domElement.focus();
+    } else if (winterToggle.checked) {
+      playZombies.focus();
+    }
+  }
+});
+function syncWinter() {
+  const on = winterToggle.checked;
+  if (!on) fps.stop();
+  setWinter(on);
+  playZombies.hidden = !on;
+}
+winterToggle.addEventListener('change', syncWinter);
+playZombies.addEventListener('click', () => fps.start());
+syncWinter();
+
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (!fps.isActive()) down = [e.clientX, e.clientY];
+});
 renderer.domElement.addEventListener('pointerup', e => {
-  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  if (fps.isActive() || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
   ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ptr, camera);
   const hit = ray.intersectObjects(pickables, false)[0]; if (hit) select(hit.object.userData.site, false);
 });
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+let redraw = true;
+controls.addEventListener('change', () => { redraw = true; });
+const labelsToggle = document.getElementById('tLabels');
+function syncLabels() {
+  document.body.classList.toggle('nolabels', !labelsToggle.checked);
+  redraw = true;
+}
+labelsToggle.addEventListener('change', syncLabels);
+syncLabels();
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  redraw = true;
+});
 
 const needle = document.getElementById('needle'), v = new THREE.Vector3(), clock = new THREE.Clock();
+function positionLabels() {
+  if (!labelsToggle.checked) return;
+  const dimensions = compactPanel.matches ? labelEls.map(([el]) => [el.offsetWidth, el.offsetHeight]) : null;
+  const placed = [];
+  labelEls.forEach(([el, site], i) => {
+    v.copy(site.anchor).project(camera);
+    const dist = camera.position.distanceTo(site.anchor);
+    const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight;
+    let visible = v.z <= 1 && dist <= 2200;
+    if (visible && dimensions) {
+      const [width, height] = dimensions[i];
+      const left = x - width / 2, right = x + width / 2, top = y - height, bottom = y;
+      visible = left >= 0 && right <= innerWidth && top >= 0 && bottom <= innerHeight &&
+        !placed.some(r => left < r.right + 4 && right > r.left - 4 && top < r.bottom + 4 && bottom > r.top - 4);
+      if (visible) placed.push({ left, right, top, bottom });
+    }
+    el.style.visibility = visible ? 'visible' : 'hidden';
+    if (visible) {
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.style.opacity = dist > 1100 ? .55 : 1;
+    }
+  });
+}
 function tick() {
+  requestAnimationFrame(tick);
   const dt = clock.getDelta();
+  if (fps.isActive()) {
+    fps.update(dt);
+    needle.style.transform = `rotate(${camera.rotation.y}rad)`;
+    renderer.shadowMap.needsUpdate = true;
+    renderer.render(scene, camera);
+    return;
+  }
   if (fly) { fly.t = Math.min(1, fly.t + dt / 1.4); const k = fly.t * fly.t * (3 - 2 * fly.t);
     controls.target.lerpVectors(fly.fromT, fly.toT, k); camera.position.lerpVectors(fly.fromP, fly.toP, k); if (fly.t >= 1) fly = null; }
   controls.update();
+  if (!redraw && !renderer.shadowMap.needsUpdate) return;
+  redraw = false;
+  camera.updateMatrixWorld();
   const az = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
   needle.style.transform = `rotate(${az}rad)`;
-  for (const [el, s] of labelEls) {
-    v.copy(s.anchor).project(camera);
-    const dist = camera.position.distanceTo(s.anchor);
-    if (v.z > 1 || dist > 2200) { el.style.display = 'none'; continue; }
-    el.style.display = ''; el.style.left = `${(v.x + 1) / 2 * innerWidth}px`; el.style.top = `${(1 - v.y) / 2 * innerHeight}px`;
-    el.style.opacity = dist > 1100 ? .55 : 1;
-  }
+  positionLabels();
   renderer.render(scene, camera);
-  requestAnimationFrame(tick);
 }
 tick();
 window.__ready = true;

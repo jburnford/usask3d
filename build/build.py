@@ -1,4 +1,5 @@
 import json, re, sys, html
+from pathlib import Path
 tpl, data, res, out = sys.argv[1:5]
 R = json.load(open(res))
 by_title = {it['title']: it for lst in R.values() for it in lst}
@@ -22,5 +23,6 @@ photos['chem'] = {'thumb': 'https://news.usask.ca/images/2024/opening_thorv_web.
                   'artist': 'official opening, University Archives and Special Collections, B-245', 'license': '',
                   'when': '1924', 'via': 'USask News'}
 s = open(tpl).read().replace('/*__DATA__*/null', open(data).read()).replace('/*__PHOTOS__*/null', json.dumps(photos))
+s = s.replace('/*__FPS_ZOMBIES__*/', Path(__file__).with_name('fps-zombies.js').read_text(encoding='utf-8'))
 open(out, 'w').write(s)
 for k, v in photos.items(): print(k, v['when'], v['artist'][:40], v['license'])
